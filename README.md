@@ -9,6 +9,16 @@ Interactive web app around the existing Jupyter notebook. The notebook is **not*
 
 Educational project, not a medical diagnosis.
 
+## Open anytime (Windows)
+
+Double-click **`start.bat`** in this folder, or use the **PulseCheck Heart App** shortcut on your Desktop.
+
+That starts the saved backend, starts the website, and opens **http://localhost:5173/** in your browser.
+
+When you are finished, close the two black terminal windows or double-click **`stop.bat`**.
+
+The backend lives in `backend/` and is saved on GitHub: https://github.com/aarya2826/end-to-end-heart-disease
+
 ## Folder layout
 
 - `End-To-End Heart Disease.ipynb` — original notebook (untouched)
