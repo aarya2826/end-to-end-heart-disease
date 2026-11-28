@@ -49,4 +49,14 @@ export interface InsightsResponse {
   n_rows: number;
 }
 
-export type AppView = "home" | "check" | "insights";
+export type RiskLevel = "low" | "moderate" | "high";
+
+export interface SavedCheck {
+  id: string;
+  inputs: PatientForm;
+  riskPercent: number;
+  riskLevel: RiskLevel;
+  createdAt: Date;
+}
+
+export type AppView = "home" | "check" | "insights" | "history" | "auth";

@@ -6,64 +6,96 @@ Interactive web app around the existing Jupyter notebook. The notebook is **not*
 - No scaling or encoding
 - `np.random.seed(42)` then `train_test_split(test_size=0.2)`
 - Final model: `LogisticRegression(C=0.23357214690901212, solver="liblinear")`
+- Prediction runs **in the browser** from `frontend/src/model.json` (`sigmoid(coef · x + intercept)`). No localhost API.
 
 Educational project, not a medical diagnosis.
 
+GitHub: https://github.com/aarya2826/end-to-end-heart-disease
+
 ## Open anytime (Windows)
 
-Double-click **`start.bat`** in this folder, or use the **PulseCheck Heart App** shortcut on your Desktop.
+Double-click **`start.bat`** or the **PulseCheck Heart App** Desktop shortcut. That starts Vite and opens **http://localhost:5173/**.
 
-That starts the saved backend, starts the website, and opens **http://localhost:5173/** in your browser.
+When you are finished, close the black window or double-click **`stop.bat`**.
 
-When you are finished, close the two black terminal windows or double-click **`stop.bat`**.
-
-The backend lives in `backend/` and is saved on GitHub: https://github.com/aarya2826/end-to-end-heart-disease
-
-## Folder layout
-
-- `End-To-End Heart Disease.ipynb` — original notebook (untouched)
-- `data/heart-disease.csv` — local copy of the training CSV
-- `backend/` — FastAPI API and training script
-- `frontend/` — React + Vite UI
-- `model/` — saved `model.joblib` plus metrics/insights JSON (created by training)
-
-## Run on Windows (PowerShell)
-
-Open PowerShell in this project folder:
-
-```powershell
-cd "$env:USERPROFILE\Desktop\End-To-End Heart Disease"
-```
-
-### 1. Python API
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python backend/train.py
-uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
-```
-
-If `python` is not on your PATH, use `py -3` in place of `python`.
-
-API docs: http://127.0.0.1:8000/docs
-
-### 2. Frontend (new terminal)
+## Local frontend
 
 ```powershell
 cd "$env:USERPROFILE\Desktop\End-To-End Heart Disease\frontend"
+copy .env.example .env.local
+# paste your Firebase values into .env.local
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**
+Optional (re-export the model after retraining):
 
-The UI calls `http://127.0.0.1:8000`. Keep uvicorn running.
+```powershell
+cd "$env:USERPROFILE\Desktop\End-To-End Heart Disease"
+.\.venv\Scripts\python.exe backend\train.py
+.\.venv\Scripts\python.exe backend\export_model.py
+```
 
-## API
+## Firestore rules (paste in Firebase Console)
 
-- `POST /predict` — 13 features → `{ prediction, probability, contributions }`
-- `GET /metrics` — test-set accuracy / precision / recall / F1 (plus cross-validated copies)
-- `GET /insights` — chart payloads matching the notebook visuals
+Firebase Console → Firestore Database → Rules:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/checks/{checkId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
+```
+
+Also saved as `firestore.rules` in this repo.
+
+## Deploy: Firebase + Vercel (from GitHub)
+
+### 1. Create the Firebase project
+
+1. Open [https://console.firebase.google.com](https://console.firebase.google.com) and click **Add project**.
+2. Name it (e.g. `pulsecheck-heart`) and create it.
+3. Click the **Web** icon (`</>`) to add an app. Nickname it `pulsecheck`. Do **not** require hosting setup.
+4. Copy the config object (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`).
+
+### 2. Enable Auth + Firestore
+
+1. **Build → Authentication → Get started → Sign-in method**
+   - Enable **Email/Password**
+   - Enable **Google** (set a support email)
+2. **Authentication → Settings → Authorized domains**
+   - Keep `localhost`
+   - After Vercel deploy, add your Vercel domain (example: `end-to-end-heart-disease.vercel.app`) — host only, no `https://`
+3. **Build → Firestore Database → Create database**
+   - Start in **production mode**
+   - Pick a region
+   - Paste the rules above → **Publish**
+
+### 3. Local env file
+
+In `frontend/.env.local` (never commit this):
+
+```
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+### 4. Vercel from GitHub
+
+1. Open [https://vercel.com](https://vercel.com) → **Add New → Project** → import `aarya2826/end-to-end-heart-disease`.
+2. Set **Root Directory** to `frontend`.
+3. Framework: Vite. Build command: `npm run build`. Output: `dist`.
+4. **Environment variables** — add the same six `VITE_FIREBASE_*` keys (Production + Preview).
+5. Deploy.
+6. Copy the Vercel domain, add it to Firebase Auth **Authorized domains**.
+7. Redeploy if you added env vars after the first build.
+
+`frontend/vercel.json` already rewrites all routes to `index.html`.

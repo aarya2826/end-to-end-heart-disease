@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { FEATURE_LABELS } from "../../constants/features";
-import type { PredictResponse } from "../../types";
+import type { PatientForm, PredictResponse } from "../../types";
+import { ConsentNotice } from "../layout/ConsentNotice";
 import { ContributionChart } from "./ContributionChart";
 import { Gauge } from "./Gauge";
 
 interface ResultScreenProps {
   result: PredictResponse;
+  inputs?: PatientForm;
   onReset: () => void;
+  saveStatus?: "idle" | "saving" | "saved" | "error";
+  saveError?: string | null;
+  canSave?: boolean;
+  isGuest?: boolean;
+  onSave?: () => void;
+  onSignIn?: () => void;
 }
 
 function useCountUp(target: number, duration = 1000) {
@@ -53,7 +61,16 @@ function tipsFor(percent: number, prediction: number): string[] {
   ];
 }
 
-export function ResultScreen({ result, onReset }: ResultScreenProps) {
+export function ResultScreen({
+  result,
+  onReset,
+  saveStatus = "idle",
+  saveError,
+  canSave = false,
+  isGuest = true,
+  onSave,
+  onSignIn,
+}: ResultScreenProps) {
   const percent = Math.round(result.probability * 100);
   const animated = Math.round(useCountUp(percent));
   const tone = toneFor(percent);
@@ -81,20 +98,48 @@ export function ResultScreen({ result, onReset }: ResultScreenProps) {
             </h2>
             <p className="mt-2 text-slate-600 dark:text-slate-300">
               Predicted class <strong>{result.prediction}</strong> ({result.prediction === 1 ? "disease" : "no disease"})
-              using Logistic Regression (C=0.234, liblinear) — the notebook’s final model.
+              using Logistic Regression (C=0.234, liblinear) — the notebook’s final model, run in your browser.
             </p>
             <ul className="mt-4 list-disc pl-5 space-y-1 text-sm">
               {tipsFor(percent, result.prediction).map((tip) => (
                 <li key={tip}>{tip}</li>
               ))}
             </ul>
-            <button
-              type="button"
-              onClick={onReset}
-              className="mt-6 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-2 font-medium"
-            >
-              Check another profile
-            </button>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onReset}
+                className="rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-2 font-medium"
+              >
+                Check another profile
+              </button>
+              {isGuest ? (
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  className="rounded-full bg-tealish-500 text-white px-5 py-2 font-medium"
+                >
+                  Sign in to save
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onSave}
+                  disabled={!canSave || saveStatus === "saving" || saveStatus === "saved"}
+                  className="rounded-full bg-tealish-500 text-white px-5 py-2 font-medium disabled:opacity-60"
+                >
+                  {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : "Save result"}
+                </button>
+              )}
+            </div>
+            {saveError ? (
+              <p className="mt-3 text-sm text-coral-600" role="alert">
+                {saveError}
+              </p>
+            ) : null}
+            <div className="mt-4">
+              <ConsentNotice />
+            </div>
           </div>
         </div>
       </div>

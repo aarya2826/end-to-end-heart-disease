@@ -20,8 +20,8 @@ export function EcgLine() {
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
-        initial={{ pathLength: reduced ? 1 : 0, opacity: 0.4 }}
-        animate={{ pathLength: 1, opacity: 1 }}
+        initial={{ pathLength: reduced ? 1 : 0, opacity: 0.4 } as never}
+        animate={{ pathLength: 1, opacity: 1 } as never}
         transition={
           reduced
             ? { duration: 0 }

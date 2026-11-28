@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -10,8 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { fetchInsights, fetchMetrics } from "../../api";
-import type { InsightsResponse, MetricsResponse } from "../../types";
+import insights from "../../data/insights.json";
+import metrics from "../../data/metrics.json";
 
 const TEAL = "#2bb3a8";
 const CORAL = "#e76f6f";
@@ -67,26 +67,6 @@ function Heatmap({ columns, matrix }: { columns: string[]; matrix: number[][] })
 }
 
 export function InsightsPage() {
-  const [insights, setInsights] = useState<InsightsResponse | null>(null);
-  const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([fetchInsights(), fetchMetrics()])
-      .then(([insightData, metricData]) => {
-        setInsights(insightData);
-        setMetrics(metricData);
-      })
-      .catch((err: Error) => setError(err.message));
-  }, []);
-
-  if (error) {
-    return <p className="px-4 py-12 text-center text-coral-600">Could not load insights. {error}</p>;
-  }
-  if (!insights || !metrics) {
-    return <p className="px-4 py-12 text-center">Loading notebook visuals…</p>;
-  }
-
   const targetData = insights.target_distribution.labels.map((label, i) => ({
     name: label,
     count: insights.target_distribution.values[i],
